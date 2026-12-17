@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AFTERFALL — jogar no navegador</title>
+  <link rel="icon" href="favicon.png">
+  <style>
+    :root { --bg:#0c0d0f; --panel:#15171b; --line:#2a2d33; --text:#e7e5df; --muted:#9a978f; --accent:#d4492f; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { display:flex; align-items:center; gap:14px; padding:14px 24px; border-bottom:1px solid var(--line); }
+    header h1 { margin:0; font-size:26px; letter-spacing:6px; font-weight:800; }
+    header span { color:var(--muted); }
+    main { display:grid; grid-template-columns: minmax(0, 1fr) 340px; gap:20px; padding:20px 24px; max-width:1700px; margin:0 auto; }
+    @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+    #game { position:relative; width:100%; aspect-ratio:16/9; background:#000 url("capa.jpg") center/cover no-repeat; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+    #unity-canvas { width:100%; height:100%; display:block; background:transparent; }
+    #loading { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; padding:24px; background:linear-gradient(transparent 50%, rgba(0,0,0,.85)); }
+    #loading p { margin:0 0 8px; }
+    #bar { height:8px; background:#2a2d33; border-radius:4px; overflow:hidden; }
+    #bar div { height:100%; width:0; background:var(--accent); transition:width .2s; }
+    #warning { position:absolute; left:10px; right:10px; top:10px; }
+    #warning div { padding:8px 12px; margin-bottom:6px; border-radius:6px; background:#5a1a12; }
+    .tools { display:flex; gap:10px; margin-top:10px; align-items:center; color:var(--muted); font-size:13px; }
+    button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer; }
+    aside { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px 18px; align-self:start; }
+    aside h2 { margin:0 0 4px; font-size:18px; }
+    aside h3 { margin:16px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); }
+    table { width:100%; border-collapse:collapse; }
+    td { padding:5px 0; vertical-align:top; border-bottom:1px solid #1f2126; }
+    td:first-child { width:46%; padding-right:10px; white-space:nowrap; }
+    kbd { display:inline-block; min-width:22px; padding:1px 6px; border:1px solid #444850; border-bottom-width:2px; border-radius:4px; background:#202328; font:600 12px/1.6 ui-monospace, Menlo, monospace; text-align:center; color:#fff; }
+    .tip { margin-top:14px; color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AFTERFALL</h1>
+    <span>Sobreviva ao apocalipse zumbi — versão para PC (navegador)</span>
+  </header>
+  <main>
+    <section>
+      <div id="game">
+        <canvas id="unity-canvas" tabindex="-1"></canvas>
+        <div id="loading"><p id="loading-text">Carregando o jogo… (na primeira vez pode demorar um pouco)</p><div id="bar"><div></div></div></div>
+        <div id="warning"></div>
+      </div>
+      <div class="tools">
+        <button id="fs">Tela cheia</button>
+        <span>Clique no jogo para ele receber o teclado. Use Chrome, Edge ou Firefox no computador.</span>
+      </div>
+    </section>
+
+    <aside>
+      <h2>Como jogar</h2>
+      <h3>Movimento</h3>
+      <table>
+        <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou setas</td><td>Andar</td></tr>
+        <tr><td><kbd>Shift</kbd> (segurar)</td><td>Correr</td></tr>
+        <tr><td><kbd>Espaço</kbd></td><td>Pular</td></tr>
+      </table>
+
+      <h3>Câmera</h3>
+      <table>
+        <tr><td>Botão do meio do mouse (arrastar)</td><td>Girar a câmera</td></tr>
+        <tr><td><kbd>Z</kbd> / <kbd>C</kbd></td><td>Girar a câmera para os lados</td></tr>
+        <tr><td>Roda do mouse</td><td>Zoom da câmera</td></tr>
+        <tr><td><kbd>T</kbd></td><td>Alternar 1ª / 3ª pessoa</td></tr>
+      </table>
+
+      <h3>Combate</h3>
+      <table>
+        <tr><td>Mouse</td><td>Mirar (a arma aponta para o cursor)</td></tr>
+        <tr><td>Botão esquerdo</td><td>Atirar (segure nas armas automáticas)</td></tr>
+        <tr><td>Botão direito (segurar)</td><td>Olhar pela mira / luneta (roda do mouse = zoom da luneta)</td></tr>
+        <tr><td><kbd>R</kbd></td><td>Recarregar</td></tr>
+        <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Trocar de arma (pela ordem das armas que você tem)</td></tr>
+        <tr><td><kbd>Q</kbd></td><td>Próxima arma</td></tr>
+        <tr><td><kbd>V</kbd></td><td>Faca / ataque corpo a corpo no zumbi mais perto</td></tr>
+        <tr><td>Botão direito no zumbi (sem arma)</td><td>Andar até ele e atacar com a faca</td></tr>
+      </table>
+
+      <h3>Interação e menus</h3>
+      <table>
+        <tr><td><kbd>E</kbd> ou clique no objeto</td><td>Interagir / pegar itens, armas e munição</td></tr>
+        <tr><td><kbd>Tab</kbd> (segurar)</td><td>Destacar objetos próximos que dá para pegar</td></tr>
+        <tr><td><kbd>I</kbd></td><td>Inventário (mochila)</td></tr>
+        <tr><td><kbd>O</kbd></td><td>Crafting (fabricar itens)</td></tr>
+        <tr><td><kbd>M</kbd></td><td>Mapa</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Pausar / menu</td></tr>
+      </table>
+
+      <h3>Veículos</h3>
+      <table>
+        <tr><td><kbd>E</kbd> perto do carro</td><td>Entrar / sair</td></tr>
+        <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Acelerar, ré e virar</td></tr>
+        <tr><td><kbd>Shift</kbd></td><td>Turbo</td></tr>
+        <tr><td><kbd>Espaço</kbd></td><td>Freio</td></tr>
+      </table>
+
+      <p class="tip">Dica: a arma vai para a mão assim que você pega uma (rifle, pistola…). Sem arma, use a faca com <kbd>V</kbd>. Explore, junte recursos, fabrique itens e sobreviva às noites — os zumbis ficam mais fortes no escuro.</p>
+    </aside>
+  </main>
+
+  <script>
+    var canvas = document.querySelector("#unity-canvas");
+    var loading = document.querySelector("#loading");
+    var bar = document.querySelector("#bar div");
+    function unityShowBanner(msg, type) {
+      var w = document.querySelector("#warning");
+      var div = document.createElement("div");
+      div.textContent = msg;
+      w.appendChild(div);
+      if (type !== "error") setTimeout(function () { w.removeChild(div); }, 5000);
+    }
+    var buildUrl = "Build";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/WebGL.data.unityweb",
+      frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
+      codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "GTA6Se7en",
+      productName: "Afterfall",
+      productVersion: "0.1.0",
+      showBanner: unityShowBanner,
+      devicePixelRatio: 1, // telas retina: renderiza em 1x para rodar mais leve
+    };
+    var script = document.createElement("script");
+    script.src = buildUrl + "/WebGL.loader.js";
+    // GitHub aceita no maximo 100 MB por arquivo: o arquivo de dados vem dividido em partes
+    // (Build/parts.json) e e remontado aqui antes de iniciar o jogo.
+    function loadSplitData() {
+      return fetch(buildUrl + "/parts.json", { cache: "no-cache" }).then(function (r) {
+        if (!r.ok) return null;
+        return r.json().then(function (info) {
+          var done = 0, total = info.size, chunks = new Array(info.parts.length);
+          return Promise.all(info.parts.map(function (name, i) {
+            return fetch(buildUrl + "/" + name).then(function (res) {
+              var reader = res.body.getReader(), got = [];
+              function pump() {
+                return reader.read().then(function (x) {
+                  if (x.done) { chunks[i] = new Blob(got); return; }
+                  got.push(x.value); done += x.value.length;
+                  bar.style.width = Math.round(done / total * 50) + "%";
+                  document.querySelector("#loading-text").textContent = "Baixando o jogo… " + Math.round(done / 1048576) + " / " + Math.round(total / 1048576) + " MB (só na primeira vez)";
+                  return pump();
+                });
+              }
+              return pump();
+            });
+          })).then(function () {
+            config.dataUrl = URL.createObjectURL(new Blob(chunks));
+            document.querySelector("#loading-text").textContent = "Iniciando o jogo…";
+          });
+        });
+      }).catch(function () { return null; });
+    }
+    script.onload = function () {
+      loadSplitData().then(function () { return createUnityInstance(canvas, config, function (p) {
+        bar.style.width = Math.round(50 + p * 50) + "%";
+      }); }).then(function (unityInstance) {
+        loading.style.display = "none";
+        document.querySelector("#game").style.backgroundImage = "none";
+        document.querySelector("#fs").onclick = function () { unityInstance.SetFullscreen(1); };
+        canvas.focus();
+      }).catch(function (message) {
+        document.querySelector("#loading-text").textContent = "Erro ao carregar: " + message;
+      });
+    };
+    document.body.appendChild(script);
+    canvas.addEventListener("click", function () { canvas.focus(); });
+  </script>
+</body>
+</html>
