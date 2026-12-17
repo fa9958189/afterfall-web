@@ -6,102 +6,173 @@
   <title>AFTERFALL — jogar no navegador</title>
   <link rel="icon" href="favicon.png">
   <style>
-    :root { --bg:#0c0d0f; --panel:#15171b; --line:#2a2d33; --text:#e7e5df; --muted:#9a978f; --accent:#d4492f; }
-    * { box-sizing: border-box; }
-    body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    header { display:flex; align-items:center; gap:14px; padding:14px 24px; border-bottom:1px solid var(--line); }
-    header h1 { margin:0; font-size:26px; letter-spacing:6px; font-weight:800; }
+    :root { --bg:#0b0c0e; --panel:#14161a; --panel2:#1a1d22; --line:#2a2d33; --text:#ebe8e1; --muted:#9a968d; --accent:#d4492f; --accent2:#ff6a45; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:radial-gradient(1200px 500px at 20% -10%, #2a120d 0%, transparent 60%), var(--bg); color:var(--text);
+           font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { display:flex; align-items:baseline; gap:16px; padding:16px 28px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+    header h1 { margin:0; font-size:28px; letter-spacing:8px; font-weight:900; }
+    header h1 b { color:var(--accent); font-weight:900; }
     header span { color:var(--muted); }
-    main { display:grid; grid-template-columns: minmax(0, 1fr) 340px; gap:20px; padding:20px 24px; max-width:1700px; margin:0 auto; }
-    @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
-    #game { position:relative; width:100%; aspect-ratio:16/9; background:#000 url("capa.jpg") center/cover no-repeat; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+    .wrap { max-width:1760px; margin:0 auto; padding:20px 28px 40px; }
+    .top { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:20px; align-items:start; }
+    @media (max-width:1150px) { .top { grid-template-columns:1fr; } }
+
+    /* jogo */
+    #game { position:relative; width:100%; aspect-ratio:16/9; background:#000 url("capa.jpg") center/cover no-repeat;
+            border:1px solid var(--line); border-radius:10px; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,.5); }
     #unity-canvas { width:100%; height:100%; display:block; background:transparent; }
-    #loading { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; padding:24px; background:linear-gradient(transparent 50%, rgba(0,0,0,.85)); }
-    #loading p { margin:0 0 8px; }
+    #loading { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; padding:24px;
+               background:linear-gradient(transparent 45%, rgba(0,0,0,.88)); }
+    #loading p { margin:0 0 8px; font-weight:600; }
     #bar { height:8px; background:#2a2d33; border-radius:4px; overflow:hidden; }
-    #bar div { height:100%; width:0; background:var(--accent); transition:width .2s; }
+    #bar div { height:100%; width:0; background:linear-gradient(90deg, var(--accent), var(--accent2)); transition:width .2s; }
     #warning { position:absolute; left:10px; right:10px; top:10px; }
     #warning div { padding:8px 12px; margin-bottom:6px; border-radius:6px; background:#5a1a12; }
-    .tools { display:flex; gap:10px; margin-top:10px; align-items:center; color:var(--muted); font-size:13px; }
-    button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer; }
-    aside { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px 18px; align-self:start; }
-    aside h2 { margin:0 0 4px; font-size:18px; }
-    aside h3 { margin:16px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); }
-    table { width:100%; border-collapse:collapse; }
-    td { padding:5px 0; vertical-align:top; border-bottom:1px solid #1f2126; }
-    td:first-child { width:46%; padding-right:10px; white-space:nowrap; }
-    kbd { display:inline-block; min-width:22px; padding:1px 6px; border:1px solid #444850; border-bottom-width:2px; border-radius:4px; background:#202328; font:600 12px/1.6 ui-monospace, Menlo, monospace; text-align:center; color:#fff; }
-    .tip { margin-top:14px; color:var(--muted); font-size:13px; }
+    #toast { position:absolute; left:50%; top:14px; transform:translateX(-50%); padding:6px 14px; border-radius:20px;
+             background:rgba(0,0,0,.75); border:1px solid var(--line); font-weight:600; opacity:0; transition:opacity .3s; pointer-events:none; }
+
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+    .toolbar .hint { color:var(--muted); font-size:13px; margin-left:auto; }
+    button { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 14px;
+             font:600 14px system-ui, sans-serif; cursor:pointer; display:inline-flex; gap:8px; align-items:center; }
+    button:hover { border-color:var(--accent); }
+    button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    button kbd { font-size:11px; }
+
+    /* resumo rapido */
+    .quick { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; position:sticky; top:16px; }
+    .quick h2 { margin:0 0 12px; font-size:15px; letter-spacing:2px; text-transform:uppercase; color:var(--accent2); }
+    .q { display:grid; grid-template-columns:96px 1fr; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid #202328; }
+    .q:last-child { border-bottom:0; }
+    .q .keys { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+    .q .what { font-weight:600; }
+    .q .what small { display:block; color:var(--muted); font-weight:400; font-size:12px; }
+
+    /* cartoes */
+    h2.section { margin:34px 0 14px; font-size:20px; display:flex; align-items:center; gap:10px; }
+    h2.section::before { content:""; width:6px; height:22px; background:var(--accent); border-radius:3px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+    .card h3 { margin:0 0 10px; font-size:13px; letter-spacing:2px; text-transform:uppercase; color:var(--accent2); display:flex; gap:8px; align-items:center; }
+    .row { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:7px 0; border-bottom:1px solid #1f2126; }
+    .row:last-child { border-bottom:0; }
+    .row .keys { display:flex; gap:4px; align-items:center; flex-wrap:wrap; flex-shrink:0; }
+    .row .what { text-align:right; color:#d8d4cc; }
+    kbd { display:inline-flex; justify-content:center; align-items:center; min-width:26px; height:26px; padding:0 7px; border:1px solid #4a4e57;
+          border-bottom-width:3px; border-radius:6px; background:linear-gradient(#2a2e35, #1d2026); font:700 12px ui-monospace, Menlo, monospace; color:#fff; }
+    kbd.wide { min-width:56px; }
+    .or { color:var(--muted); font-size:12px; }
+    svg.mouse { width:24px; height:32px; flex-shrink:0; }
+    .tip { margin-top:24px; padding:14px 18px; border-left:4px solid var(--accent); background:var(--panel); border-radius:6px; color:#d8d4cc; }
   </style>
 </head>
 <body>
+  <!-- icones de mouse: botao esquerdo, direito, meio/roda -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="m-base" viewBox="0 0 24 32"><rect x="1.5" y="1.5" width="21" height="29" rx="10.5" fill="#1d2026" stroke="#8b8f98" stroke-width="1.6"/><line x1="12" y1="2" x2="12" y2="13" stroke="#8b8f98" stroke-width="1.4"/><line x1="2" y1="13" x2="22" y2="13" stroke="#8b8f98" stroke-width="1.4"/></symbol>
+      <symbol id="m-left" viewBox="0 0 24 32"><use href="#m-base"/><path d="M12 2.3 A10 10 0 0 0 2.3 12.3 L2.3 13 L12 13 Z" fill="#d4492f"/></symbol>
+      <symbol id="m-right" viewBox="0 0 24 32"><use href="#m-base"/><path d="M12 2.3 A10 10 0 0 1 21.7 12.3 L21.7 13 L12 13 Z" fill="#d4492f"/></symbol>
+      <symbol id="m-mid" viewBox="0 0 24 32"><use href="#m-base"/><rect x="10" y="4.5" width="4" height="7" rx="2" fill="#d4492f"/></symbol>
+      <symbol id="m-move" viewBox="0 0 24 32"><use href="#m-base"/><path d="M5 22 h14 M5 22 l3 -2.5 M5 22 l3 2.5 M19 22 l-3 -2.5 M19 22 l-3 2.5" stroke="#d4492f" stroke-width="1.6" fill="none"/></symbol>
+    </defs>
+  </svg>
+
   <header>
-    <h1>AFTERFALL</h1>
+    <h1>AFTER<b>FALL</b></h1>
     <span>Sobreviva ao apocalipse zumbi — versão para PC (navegador)</span>
   </header>
-  <main>
-    <section>
-      <div id="game">
-        <canvas id="unity-canvas" tabindex="-1"></canvas>
-        <div id="loading"><p id="loading-text">Carregando o jogo… (na primeira vez pode demorar um pouco)</p><div id="bar"><div></div></div></div>
-        <div id="warning"></div>
+
+  <div class="wrap">
+    <div class="top">
+      <section>
+        <div id="game">
+          <canvas id="unity-canvas" tabindex="-1"></canvas>
+          <div id="loading"><p id="loading-text">Carregando o jogo… (na primeira vez pode demorar um pouco)</p><div id="bar"><div></div></div></div>
+          <div id="warning"></div>
+          <div id="toast"></div>
+        </div>
+        <div class="toolbar">
+          <button class="primary" id="fs">⛶ Tela cheia</button>
+          <button id="cam" title="Padrão → Perto → Do alto">🎥 Trocar câmera <kbd>X</kbd></button>
+          <button id="fp">👁 1ª / 3ª pessoa <kbd>T</kbd></button>
+          <button id="rotL">⟲ Girar <kbd>Z</kbd></button>
+          <button id="rotR">Girar ⟳ <kbd>C</kbd></button>
+          <span class="hint">Clique no jogo para ele receber o teclado · Chrome, Edge ou Firefox</span>
+        </div>
+      </section>
+
+      <aside class="quick">
+        <h2>Resumo rápido</h2>
+        <div class="q"><div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div class="what">Andar<small>Shift = correr</small></div></div>
+        <div class="q"><div class="keys"><svg class="mouse"><use href="#m-right"/></svg><span class="or">segurar</span></div><div class="what">Mirar<small>a câmera gira com o mouse</small></div></div>
+        <div class="q"><div class="keys"><svg class="mouse"><use href="#m-left"/></svg></div><div class="what">Atirar</div></div>
+        <div class="q"><div class="keys"><kbd>R</kbd></div><div class="what">Recarregar</div></div>
+        <div class="q"><div class="keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>Q</kbd></div><div class="what">Trocar de arma</div></div>
+        <div class="q"><div class="keys"><kbd>V</kbd></div><div class="what">Faca</div></div>
+        <div class="q"><div class="keys"><kbd>E</kbd></div><div class="what">Pegar / interagir</div></div>
+        <div class="q"><div class="keys"><kbd>X</kbd><kbd>T</kbd></div><div class="what">Trocar câmera<small>X = ângulo · T = 1ª/3ª pessoa</small></div></div>
+        <div class="q"><div class="keys"><kbd>I</kbd><kbd>O</kbd><kbd>M</kbd></div><div class="what">Mochila · Crafting · Mapa</div></div>
+      </aside>
+    </div>
+
+    <h2 class="section">Como jogar</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>🚶 Movimento</h3>
+        <div class="row"><div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="or">ou setas</span></div><div class="what">Andar</div></div>
+        <div class="row"><div class="keys"><kbd class="wide">Shift</kbd><span class="or">segurar</span></div><div class="what">Correr</div></div>
+        <div class="row"><div class="keys"><kbd class="wide">Espaço</kbd></div><div class="what">Pular</div></div>
       </div>
-      <div class="tools">
-        <button id="fs">Tela cheia</button>
-        <span>Clique no jogo para ele receber o teclado. Use Chrome, Edge ou Firefox no computador.</span>
+
+      <div class="card">
+        <h3>🎯 Combate</h3>
+        <div class="row"><div class="keys"><svg class="mouse"><use href="#m-right"/></svg><span class="or">segurar</span></div><div class="what">Mirar (a câmera segue o mouse)</div></div>
+        <div class="row"><div class="keys"><svg class="mouse"><use href="#m-left"/></svg></div><div class="what">Atirar (segure nas automáticas)</div></div>
+        <div class="row"><div class="keys"><svg class="mouse"><use href="#m-move"/></svg></div><div class="what">A arma aponta para o cursor</div></div>
+        <div class="row"><div class="keys"><kbd>R</kbd></div><div class="what">Recarregar</div></div>
+        <div class="row"><div class="keys"><kbd>F</kbd></div><div class="what">Olhar pela mira / luneta</div></div>
+        <div class="row"><div class="keys"><kbd>V</kbd></div><div class="what">Faca no zumbi mais perto</div></div>
       </div>
-    </section>
 
-    <aside>
-      <h2>Como jogar</h2>
-      <h3>Movimento</h3>
-      <table>
-        <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou setas</td><td>Andar</td></tr>
-        <tr><td><kbd>Shift</kbd> (segurar)</td><td>Correr</td></tr>
-        <tr><td><kbd>Espaço</kbd></td><td>Pular</td></tr>
-      </table>
+      <div class="card">
+        <h3>🔫 Armas</h3>
+        <div class="row"><div class="keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></div><div class="what">Escolher arma</div></div>
+        <div class="row"><div class="keys"><kbd>Q</kbd></div><div class="what">Próxima arma</div></div>
+        <div class="row"><div class="keys"><span class="or">ao pegar</span></div><div class="what">A arma nova já vai para a mão</div></div>
+      </div>
 
-      <h3>Câmera</h3>
-      <table>
-        <tr><td>Botão do meio do mouse (arrastar)</td><td>Girar a câmera</td></tr>
-        <tr><td><kbd>Z</kbd> / <kbd>C</kbd></td><td>Girar a câmera para os lados</td></tr>
-        <tr><td>Roda do mouse</td><td>Zoom da câmera</td></tr>
-        <tr><td><kbd>T</kbd></td><td>Alternar 1ª / 3ª pessoa</td></tr>
-      </table>
+      <div class="card">
+        <h3>🎥 Câmera</h3>
+        <div class="row"><div class="keys"><svg class="mouse"><use href="#m-right"/></svg><span class="or">segurar e mover</span></div><div class="what">Girar a câmera</div></div>
+        <div class="row"><div class="keys"><kbd>Z</kbd><kbd>C</kbd></div><div class="what">Girar para os lados</div></div>
+        <div class="row"><div class="keys"><kbd>X</kbd></div><div class="what">Ângulo: padrão → perto → do alto</div></div>
+        <div class="row"><div class="keys"><kbd>T</kbd></div><div class="what">1ª / 3ª pessoa</div></div>
+        <div class="row"><div class="keys"><svg class="mouse"><use href="#m-mid"/></svg><span class="or">roda</span></div><div class="what">Zoom</div></div>
+      </div>
 
-      <h3>Combate</h3>
-      <table>
-        <tr><td>Mouse</td><td>Mirar (a arma aponta para o cursor)</td></tr>
-        <tr><td>Botão esquerdo</td><td>Atirar (segure nas armas automáticas)</td></tr>
-        <tr><td>Botão direito (segurar)</td><td>Olhar pela mira / luneta (roda do mouse = zoom da luneta)</td></tr>
-        <tr><td><kbd>R</kbd></td><td>Recarregar</td></tr>
-        <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Trocar de arma (pela ordem das armas que você tem)</td></tr>
-        <tr><td><kbd>Q</kbd></td><td>Próxima arma</td></tr>
-        <tr><td><kbd>V</kbd></td><td>Faca / ataque corpo a corpo no zumbi mais perto</td></tr>
-        <tr><td>Botão direito no zumbi (sem arma)</td><td>Andar até ele e atacar com a faca</td></tr>
-      </table>
+      <div class="card">
+        <h3>🎒 Itens e menus</h3>
+        <div class="row"><div class="keys"><kbd>E</kbd><span class="or">ou</span><svg class="mouse"><use href="#m-left"/></svg></div><div class="what">Pegar / interagir</div></div>
+        <div class="row"><div class="keys"><kbd class="wide">Tab</kbd><span class="or">segurar</span></div><div class="what">Destacar itens por perto</div></div>
+        <div class="row"><div class="keys"><kbd>I</kbd></div><div class="what">Mochila (inventário)</div></div>
+        <div class="row"><div class="keys"><kbd>O</kbd></div><div class="what">Crafting</div></div>
+        <div class="row"><div class="keys"><kbd>M</kbd></div><div class="what">Mapa</div></div>
+        <div class="row"><div class="keys"><kbd class="wide">Esc</kbd></div><div class="what">Pausa / menu</div></div>
+      </div>
 
-      <h3>Interação e menus</h3>
-      <table>
-        <tr><td><kbd>E</kbd> ou clique no objeto</td><td>Interagir / pegar itens, armas e munição</td></tr>
-        <tr><td><kbd>Tab</kbd> (segurar)</td><td>Destacar objetos próximos que dá para pegar</td></tr>
-        <tr><td><kbd>I</kbd></td><td>Inventário (mochila)</td></tr>
-        <tr><td><kbd>O</kbd></td><td>Crafting (fabricar itens)</td></tr>
-        <tr><td><kbd>M</kbd></td><td>Mapa</td></tr>
-        <tr><td><kbd>Esc</kbd></td><td>Pausar / menu</td></tr>
-      </table>
+      <div class="card">
+        <h3>🚗 Veículo</h3>
+        <div class="row"><div class="keys"><kbd>E</kbd><span class="or">perto do carro</span></div><div class="what">Entrar / sair</div></div>
+        <div class="row"><div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div class="what">Acelerar, ré e virar</div></div>
+        <div class="row"><div class="keys"><kbd class="wide">Shift</kbd></div><div class="what">Turbo</div></div>
+        <div class="row"><div class="keys"><kbd class="wide">Espaço</kbd></div><div class="what">Freio</div></div>
+      </div>
+    </div>
 
-      <h3>Veículos</h3>
-      <table>
-        <tr><td><kbd>E</kbd> perto do carro</td><td>Entrar / sair</td></tr>
-        <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Acelerar, ré e virar</td></tr>
-        <tr><td><kbd>Shift</kbd></td><td>Turbo</td></tr>
-        <tr><td><kbd>Espaço</kbd></td><td>Freio</td></tr>
-      </table>
-
-      <p class="tip">Dica: a arma vai para a mão assim que você pega uma (rifle, pistola…). Sem arma, use a faca com <kbd>V</kbd>. Explore, junte recursos, fabrique itens e sobreviva às noites — os zumbis ficam mais fortes no escuro.</p>
-    </aside>
-  </main>
+    <div class="tip"><b>Dica:</b> explore, junte recursos, fabrique itens e sobreviva às noites — os zumbis ficam mais perigosos no escuro. Sem arma, use a faca com <kbd>V</kbd>.</div>
+  </div>
 
   <script>
     var canvas = document.querySelector("#unity-canvas");
@@ -164,6 +235,13 @@
         loading.style.display = "none";
         document.querySelector("#game").style.backgroundImage = "none";
         document.querySelector("#fs").onclick = function () { unityInstance.SetFullscreen(1); };
+        var toast = document.querySelector("#toast"), toastT;
+        function say(t) { toast.textContent = t; toast.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(function () { toast.style.opacity = 0; }, 1400); }
+        function send(m, a) { if (a === undefined) unityInstance.SendMessage("WebBridge", m); else unityInstance.SendMessage("WebBridge", m, a); canvas.focus(); }
+        document.querySelector("#cam").onclick = function () { send("CycleCameraView"); say("Ângulo da câmera trocado"); };
+        document.querySelector("#fp").onclick = function () { send("ToggleFirstPerson"); say("1ª / 3ª pessoa"); };
+        document.querySelector("#rotL").onclick = function () { send("RotateCamera", -45); };
+        document.querySelector("#rotR").onclick = function () { send("RotateCamera", 45); };
         canvas.focus();
       }).catch(function (message) {
         document.querySelector("#loading-text").textContent = "Erro ao carregar: " + message;
